@@ -41,7 +41,7 @@ decontam:
   ngram: 13                     # GPT-3 style; benchmark items shorter than this many words are not indexed
   max_overlap: 0                # drop a document sharing more than this many n-grams with any eval item
   local_benchmarks:
-    - path: benchmark/qre_eval.jsonl        # the 400-question in-house benchmark (create from the .example file)
+    - path: curator_benchmark/qre_eval.jsonl        # the 400-question in-house benchmark (create from the .example file)
       fields: [question, answer, rationale, choices]
   hf_benchmarks:                # optional (needs network + `datasets`); built with --with-hf
     - {dataset: cais/mmlu, name: all, split: test, fields: [question, choices]}

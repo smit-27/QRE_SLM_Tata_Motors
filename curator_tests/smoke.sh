@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 W="${1:-/tmp/qre_smoke}"
 rm -rf "$W"
-python tests/make_synthetic.py "$W"
+python curator_tests/make_synthetic.py "$W"
 C="$W/smoke.yaml"
 python -m qre_curate.prepare --config "$C"
 python -m qre_curate.decontam_index --config "$C"
@@ -14,4 +14,4 @@ python -m qre_curate.dedup --config "$C" --workers 2
 python -m qre_curate.mix --config "$C" --profile dapt
 python -m qre_curate.mix --config "$C" --profile scratch --total-tokens 3000 --export-txt "$W/txt"
 python -m qre_curate.report --config "$C" --out "$W/curation_manifest.md"
-python tests/check_smoke.py "$W"
+python curator_tests/check_smoke.py "$W"
