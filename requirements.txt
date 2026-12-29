@@ -5,3 +5,16 @@ pypdf>=4.0
 trafilatura>=1.8
 requests>=2.31.0
 google-cloud-bigquery>=3.17.0
+# Curation environment (Python 3.11-3.13). Install NeMo Curator itself separately, see README.md.
+pyyaml
+ftfy
+regex
+nltk
+datasketch      # CPU near-duplicate fallback
+numpy
+pandas
+pyarrow
+loguru
+# ingest.py extras (optional, only for the sources that need them)
+datasets        # ingest.py hf  (Wikipedia, FineWeb-Edu, FineMath)
+pymupdf         # ingest.py pdf-dir (fast text extraction); poppler-utils + tesseract are the OCR fallback
