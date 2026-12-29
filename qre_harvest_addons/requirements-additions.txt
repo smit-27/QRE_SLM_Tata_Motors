@@ -1,0 +1,4 @@
+# Add these to the repository's existing requirements.txt if absent
+requests>=2.31.0
+# Optional, only for Google Patents BigQuery:
+google-cloud-bigquery>=3.17.0
