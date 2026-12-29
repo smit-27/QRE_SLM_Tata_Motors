@@ -32,23 +32,15 @@ Official references:
 
 The reviewed repository already contains the harvesting modules, shared ingestion adapters, NeMo Curator stages, deduplication, mixing and reporting. Do not create a second copy of these modules. Fix the following integration issues first.
 
-### 2.1 Fix the benchmark path mismatch
+### 2.1 Verify and supply the benchmark file
 
-The repository contains:
+The repository contains the template:
 
 ```text
-curation_benchmark/qre_eval.example.jsonl
+curator_benchmark/qre_eval.example.jsonl
 ```
 
-But `configs/curation.yaml` points to:
-
-```yaml
-decontam:
-  local_benchmarks:
-    - path: benchmark/qre_eval.jsonl
-```
-
-Choose one directory convention and use it consistently. Recommended: keep `curation_benchmark/` and update the config:
+`configs/curation.yaml` points to:
 
 ```yaml
 decontam:
@@ -56,75 +48,55 @@ decontam:
   ngram: 13
   max_overlap: 0
   local_benchmarks:
-    - path: curation_benchmark/qre_eval.jsonl
+    - path: curator_benchmark/qre_eval.jsonl
       fields: [question, answer, rationale, choices]
 ```
 
-Create the real benchmark file from the example, then replace the example content with approved evaluation items:
+However, `curator_benchmark/qre_eval.jsonl` is **not** present in the repository and must be supplied separately before production curation.
+
+For local testing only, you can copy the example template and replace its contents with approved evaluation items:
 
 ```bash
-cp curation_benchmark/qre_eval.example.jsonl \
-   curation_benchmark/qre_eval.jsonl
+cp curator_benchmark/qre_eval.example.jsonl \
+   curator_benchmark/qre_eval.jsonl
 ```
 
-Do not treat the example question as the actual evaluation benchmark. Keep the benchmark private if it is intended to be a held-out evaluation set. The decontamination builder warns and creates an empty index when the configured file is absent, so a successful pipeline exit does not prove that decontamination ran.
+Do not treat the example file as the actual evaluation benchmark. Keep the real benchmark private if it is intended to be a held-out evaluation set. Note that `qre_curate/decontam_index.py` warns and creates an empty index when the configured file is absent, so a successful pipeline exit does not prove that decontamination ran. Production curation must not be considered fully validated without the real benchmark.
 
-After changing benchmark content, rebuild the index and rerun the source-curation stage. The decontamination filter reads the generated index during curation.
+After supplying or changing benchmark content, rebuild the index and rerun the source-curation stage with `--force`. The decontamination filter reads the generated index during curation.
 
-### 2.2 Fix smoke-test directory references
+### 2.2 Smoke-test directory references
 
-The checked-in test directory is `curator_tests/`, but `curator_tests/smoke.sh` currently calls scripts under `tests/`.
+The checked-in test directory is `curator_tests/`:
 
-Update these paths in `curator_tests/smoke.sh`:
-
-```bash
-python tests/make_synthetic.py "$W"
-...
-python tests/check_smoke.py "$W"
+```text
+curator_tests/smoke.sh
+curator_tests/make_synthetic.py
+curator_tests/check_smoke.py
+curator_tests/test_ingest.py
 ```
 
-to:
-
-```bash
-python curator_tests/make_synthetic.py "$W"
-...
-python curator_tests/check_smoke.py "$W"
-```
-
-The same script's header comment should refer to `curator_tests/smoke.sh`.
-
-Run it from the repository root:
+`curator_tests/smoke.sh` already invokes `curator_tests/make_synthetic.py` and `curator_tests/check_smoke.py`. Run it from the repository root:
 
 ```bash
 bash curator_tests/smoke.sh
 ```
 
-Also update `README_NEMO_CURATOR.md` references from `tests/smoke.sh` and `tests/test_ingest.py` to the actual `curator_tests/` paths.
+And run the ingestion tests with:
 
-### 2.3 Fix the run-script naming mismatch
+```bash
+python curator_tests/test_ingest.py
+```
 
-The repository has `run_all_nemo_curator.sh`. Documentation currently tells the user to run `run_all.sh`.
+### 2.3 Runner script naming
 
-Either update the documentation to use the existing filename:
+The canonical pipeline runner is `run_all_nemo_curator.sh`. Always invoke:
 
 ```bash
 bash run_all_nemo_curator.sh
 ```
 
-or add a small compatibility wrapper named `run_all.sh`:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "$0")"
-exec bash run_all_nemo_curator.sh "$@"
-```
-
-Make it executable:
-
-```bash
-chmod +x run_all.sh run_all_nemo_curator.sh
-```
+Make sure it is executable on Linux (`chmod +x run_all_nemo_curator.sh`). Note that `run_all_nemo_curator.sh` does not pass `--force` to `curate_source.py`, so if inputs, config, or benchmark files change, pass `--force` directly to `qre_curate.curate_source` or remove stale `_DONE` markers before re-running.
 
 ### 2.4 Correct requirements and pin the environment
 
@@ -209,7 +181,7 @@ curator_tests/test_ingest.py
 run_all_nemo_curator.sh
 ```
 
-Do not rely on commands that refer to a nonexistent `tests/` directory or `run_all.sh` unless you add the wrapper described above.
+Do not rely on commands that refer to a nonexistent `tests/` directory or `run_all.sh`.
 
 ---
 
@@ -797,7 +769,7 @@ Do not train on the final corpus until all these checks pass:
 - [ ] RAPIDS/cuDF/cuML imports succeed if GPU dedup is selected.
 - [ ] `python -m harvest.selftest` passes.
 - [ ] `python -m harvest.netcheck` has been reviewed.
-- [ ] `curator_tests/smoke.sh` passes after its path fixes.
+- [ ] `curator_tests/smoke.sh` passes.
 - [ ] `curator_tests/test_ingest.py` passes.
 - [ ] Benchmark path is correct and decontamination index is non-empty.
 - [ ] No unexpected source/subsource values remain unmatched.
@@ -841,7 +813,7 @@ Use JSONL if your training data loader consumes records and text files only if y
 | `No module named nemo_curator` | Activate the container's documented environment (for example `/opt/venv/env.sh`) |
 | `No module named cudf` | GPU dedup dependency is absent or unsupported in this environment; use CPU backend until resolved |
 | Ray fails to start | Check Ray version, auth token generation, available CPUs, shared memory and container permissions |
-| `benchmark file not found` | Fix `curation_benchmark/qre_eval.jsonl` path in YAML |
+| `benchmark file not found` | Supply `curator_benchmark/qre_eval.jsonl` and verify path in `configs/curation.yaml` |
 | Empty decontamination index | Check benchmark file exists, JSONL fields match, and each item is at least 13 words |
 | Many unmatched records | Run `prepare --scan`; reconcile source/subsource strings with YAML regexes |
 | Source routed but zero kept | Inspect licence strings, allowlists, minimum character threshold and source profile |

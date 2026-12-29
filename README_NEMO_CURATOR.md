@@ -58,9 +58,11 @@ CUDA build, use NVIDIA's NeMo Curator container instead of a venv.
 
 2. `python -m qre_curate.prepare --scan` prints the real `(source, subsource, licence)` values in your shards; edit the
    `match:` regexes in `configs/curation.yaml` if any records show up as UNMATCHED.
-3. Copy `benchmark/qre_eval.example.jsonl` to `benchmark/qre_eval.jsonl` and replace it with the real 400-question
-   benchmark (fields `question`, `answer`, `rationale`, `choices`). Without it decontamination indexes nothing.
-4. `bash run_all.sh` (DAPT recipe) or `MODE=scratch TOTAL_TOKENS=60000000 bash run_all.sh` (small model; also writes
+3. Copy `curator_benchmark/qre_eval.example.jsonl` to `curator_benchmark/qre_eval.jsonl` and replace it with the real 400-question
+   benchmark (fields `question`, `answer`, `rationale`, `choices`). **Note:** `curator_benchmark/qre_eval.jsonl` is currently
+   missing from the repository; if it is absent, `qre_curate/decontam_index.py` warns and writes an empty index.
+   Production curation must not be considered fully validated without the real benchmark.
+4. `bash run_all_nemo_curator.sh` (DAPT recipe) or `MODE=scratch TOTAL_TOKENS=60000000 bash run_all_nemo_curator.sh` (small model; also writes
    `data/corpus_txt/train.txt` and `val.txt` for your Karpathy-style training script).
 
 Outputs: `data/curated/final/{train,val}/*.jsonl.gz`, `data/curated/final/mix_manifest.json`, `docs/curation_manifest.md`
@@ -76,9 +78,9 @@ Outputs: `data/curated/final/{train,val}/*.jsonl.gz`, `data/curated/final/mix_ma
 
 ## Tests
 
-`bash tests/smoke.sh` generates a 25-record synthetic corpus in which every record is designed to hit one stage (junk,
+`bash curator_tests/smoke.sh` generates a 25-record synthetic corpus in which every record is designed to hit one stage (junk,
 exact and near duplicates, PII, a copyright-marked scan, an NC-licensed file, a benchmark-leaking patent, off-topic
-Wikipedia, a truncated .gz) and asserts the outcome. `python tests/test_ingest.py` covers the ingest adapters
+Wikipedia, a truncated .gz) and asserts the outcome. `python curator_tests/test_ingest.py` covers the ingest adapters
 including OCR of an image-only PDF.
 
 ## Limits (read before trusting numbers)
